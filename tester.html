@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة اختبار النظام | 3D Store Debugger</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .glass {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans min-h-screen p-6">
+
+    <div class="max-w-4xl mx-auto space-y-8">
+        <header class="text-center">
+            <h1 class="text-3xl font-bold text-cyan-400">نظام اختبار الواجهة البرمجية (API Tester)</h1>
+            <p class="text-slate-400 mt-2">استخدم هذه الأداة للتأكد من أن الموقع متصل بقاعدة البيانات بشكل صحيح</p>
+        </header>
+
+        <div class="grid md:grid-cols-2 gap-8">
+            <!-- قسم اختبار تسجيل الدخول -->
+            <section class="glass p-6 rounded-3xl shadow-2xl">
+                <h2 class="text-xl font-semibold mb-4 text-cyan-300">1. اختبار دخول الأدمن</h2>
+                <div class="space-y-4">
+                    <input type="email" id="adminEmail" placeholder="البريد الإلكتروني" value="admin@test.com" class="w-full bg-slate-900 border border-slate-700 p-3 rounded-xl outline-none focus:border-cyan-500 transition">
+                    <input type="password" id="adminPass" placeholder="كلمة المرور" value="123456" class="w-full bg-slate-900 border border-slate-700 p-3 rounded-xl outline-none focus:border-cyan-500 transition">
+                    <button onclick="testLogin()" class="w-full bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold py-3 rounded-xl transition transform hover:scale-[1.02]">تجرية الدخول</button>
+                </div>
+            </section>
+
+            <!-- قسم اختبار إرسال طلب -->
+            <section class="glass p-6 rounded-3xl shadow-2xl">
+                <h2 class="text-xl font-semibold mb-4 text-emerald-400">2. اختبار إرسال طلب (Order)</h2>
+                <div class="space-y-4">
+                    <p class="text-xs text-slate-500 italic">سيقوم هذا الزر بإرسال طلب وهمي لقاعدة البيانات باستخدام موديل Order.</p>
+                    <button onclick="testOrder()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold py-3 rounded-xl transition transform hover:scale-[1.02]">إرسال طلب تجريبي</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- منطقة عرض النتائج -->
+        <section class="glass p-6 rounded-3xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-medium">استجابة السيرفر (Response):</h3>
+                <button onclick="document.getElementById('responseLog').innerText = 'في انتظار الأوامر...'" class="text-xs text-slate-500 underline">مسح السجل</button>
+            </div>
+            <pre id="responseLog" class="bg-black/50 p-4 rounded-2xl text-sm font-mono text-green-400 overflow-x-auto min-h-[150px]">في انتظار الأوامر...</pre>
+        </section>
+    </div>
+
+    <script>
+        const log = (msg, isError = false) => {
+            const el = document.getElementById('responseLog');
+            el.style.color = isError ? '#f87171' : '#34d399';
+            el.innerText = typeof msg === 'object' ? JSON.stringify(msg, null, 2) : msg;
+        };
+
+        async function testLogin() {
+            log("جاري محاولة تسجيل الدخول...");
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: document.getElementById('adminEmail').value,
+                        password: document.getElementById('adminPass').value
+                    })
+                });
+                const data = await res.json();
+                log(data, !res.ok);
+            } catch (err) {
+                log("خطأ في الاتصال: " + err.message, true);
+            }
+        }
+
+        async function testOrder() {
+            log("جاري إرسال طلب تجريبي...");
+            // بيانات وهمية متوافقة مع Order Schema
+            const dummyOrder = {
+                user: "65f1234567890abcdef12345", // معرف وهمي للتجربة
+                orderItems: [{
+                    title: "منتج تجريبي 3D",
+                    quantity: 1,
+                    price: 2999,
+                    product: "65f1234567890abcdef12345"
+                }],
+                shippingAddress: "القاهرة، مصر",
+                paymentMethod: "Stripe",
+                totalPrice: 2999
+            };
+
+            try {
+                const res = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dummyOrder)
+                });
+                const data = await res.json();
+                log(data, !res.ok);
+            } catch (err) {
+                log("تأكد من وجود ملف API في pages/api/orders/index.js\nخطأ: " + err.message, true);
+            }
+        }
+    </script>
+</body>
+</html>
